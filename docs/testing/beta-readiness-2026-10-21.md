@@ -47,9 +47,9 @@ NOTCHFLOW_PROFILE_OUTPUT=idle.csv bash Scripts/profile.sh 1800 10
 NOTCHFLOW_PROFILE_OUTPUT=interactive.csv bash Scripts/profile.sh 1800 10
 ```
 
-During `idle.csv`, leave NotchFlow collapsed and don't interact. During `interactive.csv`, exercise hover, Shelf thumbnails, Music, and multiple Activity rows. Repeat the idle run after the interactions; the critical question is whether resident memory stabilizes rather than rising unbounded.
+During `idle.csv`, leave NotchFlow collapsed and don't interact. During `interactive.csv`, exercise hover, Shelf thumbnails, Music, and multiple Activity rows. Repeat the idle run after the interactions; the critical question is whether physical footprint stabilizes rather than rising unbounded.
 
-This script records timestamp, PID, %CPU, and resident KB only. It doesn't capture the display, agent requests, clipboard, or credentials. RSS alone cannot establish a memory leak: use Instruments Allocations / Leaks and Activity Monitor Energy if growth persists. Observe Low Power Mode separately.
+The CSV records timestamp, PID, %CPU and RSS in KB, followed by physical footprint in KB and cumulative idle wakeups. The profiler builds a small helper with the macOS command line tools. It reads physical footprint in bytes and cumulative package idle wakeups using `proc_pid_rusage`. Footprint is converted to KiB. A blank field means the counters were unavailable. Subtract successive wakeup totals to compare intervals. The script does not capture the display, agent requests, clipboard, or credentials. RSS alone cannot establish a memory leak: use Instruments Allocations / Leaks and Activity Monitor Energy if growth persists. Observe Low Power Mode separately.
 
 ## Beta distribution gate
 
