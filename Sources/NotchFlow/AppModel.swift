@@ -654,7 +654,22 @@ struct CommandItem: Identifiable {
         return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
+    @Published private(set) var notesSearch = ""
+
+    func resizeNotes(for query: String) {
+        let query = NoteSearch.query(query, count: noteCount)
+        guard notesSearch != query else { return }
+        notesSearch = query
+        reflow(animation: Motion.quick)
+    }
+
     var noteCount: Int { (try? context?.fetchCount(FetchDescriptor<Note>())) ?? 0 }
+    var matchingNoteCount: Int {
+        guard !notesSearch.isEmpty else { return noteCount }
+        return (try? context?.fetch(FetchDescriptor<Note>()).filter {
+            NoteSearch.matches($0.text, query: notesSearch)
+        }.count) ?? 0
+    }
     var todoCounts: (total: Int, completed: Int) {
         let total = (try? context?.fetchCount(FetchDescriptor<Todo>())) ?? 0
         let done = (try? context?.fetchCount(FetchDescriptor<Todo>(predicate: #Predicate { $0.completed }))) ?? 0
@@ -2005,6 +2020,7 @@ struct CommandItem: Identifiable {
     func closeNote() {
         if let id = openNoteID, let note = note(id), note.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             context?.delete(note); save()
+            resizeNotes(for: notesSearch)
         }
         var next = snapshot; next.openNoteID = nil; next.interaction.send(.endEditing)
         commit(next)
@@ -2012,6 +2028,7 @@ struct CommandItem: Identifiable {
     func deleteNote(_ note: Note) {
         let wasOpen = openNoteID == note.id
         context?.delete(note); save()
+        resizeNotes(for: notesSearch)
         if wasOpen { var next = snapshot; next.openNoteID = nil; next.interaction.send(.endEditing); commit(next) } else { reflow() }
     }
     func addTodo(_ title: String) {
