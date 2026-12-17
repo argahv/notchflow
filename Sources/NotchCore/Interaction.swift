@@ -98,6 +98,10 @@ public struct InteractionState: Equatable, Sendable {
 }
 
 public struct DisplayGeometry: Equatable, Sendable {
+    public static func bandHeight(safeAreaTop: Double, menuBarHeight: Double) -> Double {
+        if safeAreaTop > 0 && safeAreaTop.isFinite { return max(30, safeAreaTop) }
+        return menuBarHeight > 0 && menuBarHeight.isFinite ? menuBarHeight : 30
+    }
     public var x: Double, y: Double, width: Double, height: Double
     public var notchWidth: Double, notchHeight: Double
     /// Horizontal centre of the hardware notch in screen coordinates, measured from the menu-bar
