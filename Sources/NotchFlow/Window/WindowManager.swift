@@ -202,8 +202,10 @@ import Quartz
             let center = (left.maxX + right.minX) / 2 + (global ? 0 : frame.minX)
             if abs(center - frame.midX) <= 40 { notchCenter = Double(center) }
         }
+        let notchHeight = DisplayGeometry.bandHeight(safeAreaTop: screen.safeAreaInsets.top,
+                                                     menuBarHeight: frame.maxY - screen.visibleFrame.maxY)
         let measured = DisplayGeometry(x: frame.minX, y: frame.minY, width: frame.width, height: frame.height,
-                                       notchWidth: notchWidth, notchHeight: max(30, screen.safeAreaInsets.top),
+                                       notchWidth: notchWidth, notchHeight: notchHeight,
                                        notchCenterX: notchCenter)
         if model.geometry != measured { model.geometry = measured }
         guard model.preferences.overlayEnabled, realNotch || model.preferences.simulatedNotch else {

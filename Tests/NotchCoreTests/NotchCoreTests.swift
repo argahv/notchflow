@@ -27,6 +27,14 @@ final class NotchCoreTests: XCTestCase {
         XCTAssertEqual(DisplayGeometry(x: 0, y: 0, width: 1710, height: 1112, notchHeight: 37.5).notchCorner, 10.5, accuracy: 0.001)
     }
 
+    func testBandHeightUsesHardwareInsetOrMeasuredMenuBar() {
+        XCTAssertEqual(DisplayGeometry.bandHeight(safeAreaTop: 0, menuBarHeight: 24), 24)
+        XCTAssertEqual(DisplayGeometry.bandHeight(safeAreaTop: 0, menuBarHeight: 0), 30)
+        XCTAssertEqual(DisplayGeometry.bandHeight(safeAreaTop: 37.5, menuBarHeight: 24), 37.5)
+        XCTAssertEqual(DisplayGeometry.bandHeight(safeAreaTop: 37.5, menuBarHeight: 0), 37.5)
+        XCTAssertEqual(DisplayGeometry.bandHeight(safeAreaTop: 24, menuBarHeight: 24), 30)
+    }
+
     func testGeometryUsesGlobalDisplayOrigin() {
         let geometry = DisplayGeometry(x: -1920, y: 100, width: 1920, height: 1080)
         let origin = geometry.origin(panelWidth: 540, panelHeight: 480)
