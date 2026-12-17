@@ -9,6 +9,7 @@ struct SettingsView: View {
     @EnvironmentObject var preferences: Preferences
     @ObservedObject private var backdrop: BackdropService
     @ObservedObject private var providers: ProviderHub
+    @State private var screens = NSScreen.screens
     @State private var loginEnabled = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @State private var newRepository = ""
@@ -104,9 +105,16 @@ struct SettingsView: View {
                 }
                 Picker("Display", selection: $preferences.selectedDisplay) {
                     Text("Automatic · Prefer built-in notch").tag("")
-                    ForEach(NSScreen.screens, id: \.self) { screen in
+                    ForEach(screens.filter { !WindowManager.displayID($0).isEmpty }, id: \.self) { screen in
                         Text(screen.localizedName).tag(WindowManager.displayID(screen))
                     }
+                    if !preferences.selectedDisplay.isEmpty &&
+                        !screens.contains(where: { WindowManager.displayID($0) == preferences.selectedDisplay }) {
+                        Text("Disconnected display").tag(preferences.selectedDisplay)
+                    }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+                    screens = NSScreen.screens
                 }
                 LabeledContent("Simulated notch width") {
                     HStack {
