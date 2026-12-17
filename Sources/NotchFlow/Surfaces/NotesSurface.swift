@@ -23,10 +23,10 @@ struct NotesBody: View {
     }
 
     private var list: some View {
-        let filtered = search.isEmpty ? notes : notes.filter { $0.text.localizedCaseInsensitiveContains(search) }
-        let visible = min(notes.count, Metrics.maxNoteRows)
+        let filtered = model.notesSearch.isEmpty ? notes : notes.filter { NoteSearch.matches($0.text, query: model.notesSearch) }
+        let visible = max(1, min(filtered.count, Metrics.maxNoteRows))
         return VStack(spacing: Metrics.gap) {
-            if notes.count >= 4 {
+            if NoteSearch.isAvailable(count: notes.count) {
                 HStack(spacing: 6) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Ink.secondary)
                     TextField("Search notes", text: $search).textFieldStyle(.plain).font(TypeScale.body)
@@ -46,6 +46,15 @@ struct NotesBody: View {
                 }
             }
             .frame(height: Double(visible) * Metrics.noteRow + Double(max(0, visible - 1)) * 6)
+        }
+        .onAppear { search = model.notesSearch }
+        .onChange(of: notes.count) { _, count in
+            if !NoteSearch.isAvailable(count: count) { search = "" }
+        }
+        .task(id: search) {
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
+            model.resizeNotes(for: search)
         }
     }
 }
