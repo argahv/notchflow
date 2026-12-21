@@ -178,7 +178,19 @@ import Quartz
     }
 
     static func displayID(_ screen: NSScreen) -> String {
-        (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.stringValue ?? "unknown"
+        guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
+              let uuid = CGDisplayCreateUUIDFromDisplayID(number.uint32Value)?.takeRetainedValue() else { return "" }
+        return CFUUIDCreateString(nil, uuid) as String
+    }
+
+    static func migrateDisplay(_ selection: String, screens: [NSScreen]) -> String {
+        var uuids: [UInt32: String] = [:]
+        for screen in screens {
+            if let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+                uuids[number.uint32Value] = displayID(screen)
+            }
+        }
+        return DisplaySelection.migrate(selection, uuidsByID: uuids)
     }
 
     /// Re-measures the display and places the panel for the current form without animation.
@@ -186,7 +198,9 @@ import Quartz
     func synchronize() {
         guard !suspended else { return }
         let screens = NSScreen.screens
-        screen = screens.first(where: { Self.displayID($0) == model.preferences.selectedDisplay })
+        let migrated = Self.migrateDisplay(model.preferences.selectedDisplay, screens: screens)
+        if migrated != model.preferences.selectedDisplay { model.preferences.selectedDisplay = migrated }
+        screen = screens.first(where: { !model.preferences.selectedDisplay.isEmpty && Self.displayID($0) == model.preferences.selectedDisplay })
             ?? screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main ?? screens.first
         guard let screen else { panel.orderOut(nil); return }
         let frame = screen.frame
