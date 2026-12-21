@@ -281,7 +281,7 @@ enum Metrics {
             if let id = snapshot.openNoteID { return editorHeight(model.note(id)?.text ?? "") + 22 }
             let count = model.noteCount
             guard count > 0 else { return Metrics.emptyRow }
-            return (count >= 4 ? Metrics.searchField + Metrics.gap : 0) + stack(min(count, Metrics.maxNoteRows), Metrics.noteRow, gap: 6)
+            return (NoteSearch.isAvailable(count: count) ? Metrics.searchField + Metrics.gap : 0) + stack(max(1, min(model.matchingNoteCount, Metrics.maxNoteRows)), Metrics.noteRow, gap: 6)
         case .todos:
             let (total, completed) = model.todoCounts
             let list = total == 0 ? 22 : stack(min(total, Metrics.maxTodoRows), Metrics.todoRow, gap: 2)
